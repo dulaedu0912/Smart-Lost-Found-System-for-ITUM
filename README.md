@@ -5,7 +5,7 @@ A cross-platform lost-and-found system for ITUM: an Expo mobile app for reportin
 ![Expo](https://img.shields.io/badge/Expo-SDK%2058-000020?logo=expo&logoColor=white)
 ![React Native](https://img.shields.io/badge/React%20Native-0.88-61DAFB?logo=react&logoColor=white)
 ![Node.js](https://img.shields.io/badge/Node.js-%E2%89%A520-339933?logo=nodedotjs&logoColor=white)
-![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Prisma-4169E1?logo=postgresql&logoColor=white)
+![MySQL](https://img.shields.io/badge/MySQL%2FMariaDB-Prisma-4479A1?logo=mysql&logoColor=white)
 
 ## Overview
 
@@ -49,28 +49,40 @@ Accounts are restricted to a university email domain (`itum.mrt.ac.lk` by defaul
 ### Prerequisites
 
 - Node.js 20 or newer
-- PostgreSQL (local instance or hosted)
+- MySQL 8+ or MariaDB 10.5+ (local instance or hosted)
 - Expo Go on a phone, or an Android/iOS simulator
 
-### 1. API
+### 1. Database
+
+Start MySQL/MariaDB and create the database:
+
+```sql
+CREATE DATABASE lost_found CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
+```
+
+Set the connection string and token secret in `server/.env`:
+
+```text
+DATABASE_URL=mysql://user:password@localhost:3306/lost_found
+JWT_SECRET=replace-with-a-long-random-secret
+```
+
+Omit `:password` if the database user has none. Run the server with a UTC time zone, for example `default-time-zone='+00:00'` under `[mysqld]` in the MySQL/MariaDB config, so Prisma's `DATETIME` defaults are read correctly.
+
+### 2. API
 
 ```bash
 cd server
 npm install
-cp .env.example .env
-```
-
-Set `DATABASE_URL` and `JWT_SECRET` in `server/.env`, create the database, then apply the schema and seed the campus categories and zones:
-
-```bash
+cp .env.example .env   # then fill in DATABASE_URL and JWT_SECRET
 npx prisma migrate dev --name init
 npm run db:seed
 npm run dev
 ```
 
-The API listens on `http://localhost:43127` (port 4000 is commonly reserved on Windows). Use `npm start` instead of `npm run dev` to run without file watching.
+This creates the schema and seeds the campus categories and zones. The API listens on `http://localhost:43127` (port 4000 is commonly reserved on Windows). Use `npm start` instead of `npm run dev` to run without file watching.
 
-### 2. Mobile app
+### 3. Mobile app
 
 ```bash
 cd mobile
@@ -102,7 +114,7 @@ EXPO_PUBLIC_CLOUDINARY_UPLOAD_PRESET=your-unsigned-preset
 | --- | --- | --- |
 | `PORT` | `43127` | HTTP port |
 | `HOST` | `0.0.0.0` | Bind address |
-| `DATABASE_URL` | — | PostgreSQL connection string (required) |
+| `DATABASE_URL` | — | MySQL/MariaDB connection string (required) |
 | `JWT_SECRET` | random per start | Token signing secret; set it so tokens survive restarts |
 | `UNIVERSITY_EMAIL_DOMAIN` | `itum.mrt.ac.lk` | Domain allowed to register |
 | `MATCH_THRESHOLD` | `0.6` | Minimum score (0–1) for a match |
@@ -167,10 +179,11 @@ The evaluation sweeps thresholds from 0.60 to 0.85 and prints the best F1 alongs
 - Claim attempt counters are kept in memory and reset when the API restarts.
 - Listing responses are not paginated yet; the API returns page 1 of all results.
 - Prisma migrations are generated locally (`prisma/migrations/` is gitignored).
+- Run MySQL/MariaDB with a UTC time zone (`default-time-zone='+00:00'`); Prisma reads `DATETIME` defaults as UTC.
 - If `JWT_SECRET` is unset, a random secret is generated at startup and existing tokens are invalidated on restart.
 
 ## Tech stack
 
 **Mobile:** Expo SDK 58, React Native 0.88, React 19, Expo Router, TypeScript, HeroUI Native, Uniwind, Tailwind CSS 4, Reanimated, Expo SecureStore, Expo Image Picker.
 
-**Server:** Node.js HTTP module, Prisma 6, PostgreSQL, Node test runner.
+**Server:** Node.js HTTP module, Prisma 6, MySQL/MariaDB, Node test runner.

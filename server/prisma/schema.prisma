@@ -3,14 +3,14 @@ generator client {
 }
 
 datasource db {
-  provider = "postgresql"
+  provider = "mysql"
   url      = env("DATABASE_URL")
 }
 
 model categories {
   id          String     @id
   name        String     @unique
-  description String?
+  description String?    @db.Text
   icon        String?
   createdAt   DateTime   @default(now())
   listings    listings[]
@@ -22,7 +22,7 @@ model claims {
   claimantId     String
   listingId      String
   status         ClaimStatus @default(PENDING)
-  verifiedDetail String?
+  verifiedDetail String?     @db.VarChar(255)
   createdAt      DateTime    @default(now())
   resolvedAt     DateTime?
   users          users       @relation(fields: [claimantId], references: [id])
@@ -34,15 +34,15 @@ model listings {
   id                                       String        @id
   type                                     ListingType
   title                                    String
-  description                              String
+  description                              String        @db.Text
   color                                    String
   date                                     DateTime
-  imageUrl                                 String?
+  imageUrl                                 String?       @db.Text
   status                                   ListingStatus @default(ACTIVE)
   categoryId                               String
   zoneId                                   String
   userId                                   String
-  secretDetail                             String?
+  secretDetail                             String?       @db.VarChar(255)
   createdAt                                DateTime      @default(now())
   updatedAt                                DateTime
   claims                                   claims[]
@@ -83,7 +83,7 @@ model notifications {
   userId    String
   type      NotificationType
   title     String
-  message   String
+  message   String           @db.Text
   data      Json?
   read      Boolean          @default(false)
   createdAt DateTime         @default(now())
@@ -95,8 +95,8 @@ model notifications {
 
 model users {
   id            String          @id
-  email         String          @unique
-  passwordHash  String
+  email         String          @unique @db.VarChar(254)
+  passwordHash  String          @db.VarChar(255)
   fullName      String
   createdAt     DateTime        @default(now())
   updatedAt     DateTime
