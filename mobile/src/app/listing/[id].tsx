@@ -2,17 +2,17 @@ import * as Haptics from "expo-haptics";
 import { Stack, useLocalSearchParams } from "expo-router";
 import { Alert, Card, Typography } from "heroui-native";
 import { useState } from "react";
-import { Image, View } from "react-native";
+import { View } from "react-native";
 import { claimListing } from "@/api";
 import { Button } from "@/components/button";
 import { EmptyState } from "@/components/empty-state";
+import { ItemArtwork } from "@/components/item-artwork";
 import { KindBadge, StatusBadge } from "@/components/kind-badge";
 import { Page } from "@/components/page";
 import { TextField } from "@/components/text-field";
 import { formatDate } from "@/format";
 import { useAuth } from "@/providers/auth";
 import { useData } from "@/providers/data";
-import { getReportImageSource } from "@/report-images";
 
 export default function ListingScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -38,7 +38,6 @@ export default function ListingScreen() {
   }
 
   const isOwn = listing.ownerId === user?.id;
-  const imageSource = getReportImageSource(listing.photoUrl, listing.category);
 
   const submit = async () => {
     if (!privateDetail.trim()) {
@@ -74,13 +73,11 @@ export default function ListingScreen() {
           {listing.description}
         </Typography>
 
-        {imageSource ? (
-          <Image
-            className="h-56 w-full rounded-3xl bg-surface-secondary"
-            resizeMode="cover"
-            source={imageSource}
-          />
-        ) : null}
+        <ItemArtwork
+          category={listing.category}
+          className="h-56 w-full rounded-3xl"
+          photoUrl={listing.photoUrl}
+        />
 
         <Card className="gap-3">
           {[

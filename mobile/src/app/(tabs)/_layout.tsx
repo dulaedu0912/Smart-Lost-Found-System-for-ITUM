@@ -8,6 +8,7 @@ export default function TabsLayout() {
   const { user } = useAuth();
   const { matches } = useData();
   const accent = useThemeColor("accent");
+  const unreadMatchCount = matches.filter((match) => !match.read).length;
 
   if (!user) return <Redirect href="/login" />;
 
@@ -24,8 +25,8 @@ export default function TabsLayout() {
       <NativeTabs.Trigger name="alerts">
         <NativeTabs.Trigger.Icon sf="bell.fill" md="notifications" />
         <NativeTabs.Trigger.Label>Alerts</NativeTabs.Trigger.Label>
-        {matches.length > 0 ? (
-          <NativeTabs.Trigger.Badge>{String(matches.length)}</NativeTabs.Trigger.Badge>
+        {unreadMatchCount > 0 ? (
+          <NativeTabs.Trigger.Badge>{String(unreadMatchCount)}</NativeTabs.Trigger.Badge>
         ) : null}
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="profile">

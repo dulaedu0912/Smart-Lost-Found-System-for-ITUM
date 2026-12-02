@@ -39,7 +39,7 @@ export default function ReportScreen() {
         ? await ImagePicker.requestCameraPermissionsAsync()
         : await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!permission.granted) {
-      setError("Photo access is required to attach an item image.");
+      setError("Photo access is off. Enable it in Settings, or publish your report without a photo.");
       return;
     }
     const result =
@@ -111,8 +111,18 @@ export default function ReportScreen() {
             <Typography color="muted" type="body-xs">Choose what happened to the item.</Typography>
           </View>
           <View className="flex-row gap-2">
-            <Chip label="I lost it" onPress={() => setKind("LOST")} selected={kind === "LOST"} />
-            <Chip label="I found it" onPress={() => setKind("FOUND")} selected={kind === "FOUND"} />
+            <Chip
+              label="I lost it"
+              onPress={() => setKind("LOST")}
+              selected={kind === "LOST"}
+              selectedColor="warning"
+            />
+            <Chip
+              label="I found it"
+              onPress={() => setKind("FOUND")}
+              selected={kind === "FOUND"}
+              selectedColor="success"
+            />
           </View>
 
           <View className="gap-2 border-t border-border pt-4">

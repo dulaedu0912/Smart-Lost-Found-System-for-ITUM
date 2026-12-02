@@ -5,15 +5,17 @@ export function Chip({
   label,
   selected,
   onPress,
+  selectedColor = "accent",
 }: {
   label: string;
   selected: boolean;
   onPress: () => void;
+  selectedColor?: "accent" | "warning" | "success";
 }) {
   return (
     <HeroChip
       accessibilityState={{ selected }}
-      color={selected ? "accent" : "default"}
+      color={selected ? selectedColor : "default"}
       onPress={() => {
         void Haptics.selectionAsync();
         onPress();

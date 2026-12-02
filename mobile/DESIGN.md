@@ -103,14 +103,18 @@ styles never inherit from a `View` or `Pressable`, so put `type`, `weight`,
 
 ## Layout
 
-- Phone-first. Default container is `px-4` with `gap-4`; page bottom padding
+- Phone-first. Default container is `px-5` with `gap-5`; page bottom padding
   `pb-12` so the last action clears the tab bar.
+- On regular-width layouts, keep reading surfaces centered and capped at
+  `max-w-3xl`; let them use the full available width on phones.
 - Scrollable screens use `Page`; the browse feed uses `FlatList` with
   `contentInsetAdjustmentBehavior="automatic"` and `ItemSeparatorComponent`
   (`h-2`), never a `map` inside a `ScrollView` for lists.
 - Respect safe-area insets on every edge screen and around floating controls.
 - Keep primary actions reachable with one thumb; account for the keyboard on the
   report and login forms (`keyboardShouldPersistTaps="handled"`).
+- The branded opening animation can run while account restoration continues in
+  the background; it honors Reduce Motion.
 - Prefer flex and content-driven sizing over fixed widths; `<Image>` heights
   (`h-48`, `h-56`) are the only intentional fixed dimensions.
 - Use `px-*`, `gap-*`, `pb-*`; no numeric `style={{ margin }}` spacing.
@@ -143,7 +147,8 @@ Thin app wrappers exist only to fix a product convention — keep their call sit
 | `Button` | any action | `primary` one per screen, `secondary`, `danger`; haptic on press |
 | `Chip` | filter row | selected → `accent`/`primary`, else `default`/`secondary` |
 | `KindBadge` / `StatusBadge` | LOST/FOUND and report state | warning/success `soft`; `ACTIVE` renders nothing |
-| `ListingCard` | browse row | `Card` + `PressableFeedback.Highlight`, 48px glyph, 2-line clamp |
+| `ItemArtwork` | report image | Uploaded photo when available; otherwise an original, system-color item illustration |
+| `ListingCard` | browse row | `Card` + `PressableFeedback.Highlight`, `ItemArtwork`, readable item details |
 | `MatchCard` | alert row | accent score, thin `bg-accent-soft` meter |
 | `EmptyState` | no data / no match | short title, one sentence, no illustration |
 | `TextField` | every form field | `Label` + `Input` + optional `Description`; multiline gets `min-h-28` |

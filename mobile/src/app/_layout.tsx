@@ -40,7 +40,11 @@ function RootNavigator() {
 
   if (restoring) {
     return (
-      <View className="flex-1 items-center justify-center bg-background">
+      <View
+        accessibilityLabel="Restoring your account"
+        accessibilityRole="progressbar"
+        className="flex-1 items-center justify-center bg-background"
+      >
         <Spinner />
       </View>
     );

@@ -1,4 +1,5 @@
 import { router } from "expo-router";
+import { Typography } from "heroui-native";
 import { EmptyState } from "@/components/empty-state";
 import { Hero } from "@/components/hero";
 import { MatchCard } from "@/components/match-card";
@@ -17,18 +18,23 @@ export default function AlertsScreen() {
   return (
     <Page>
       <Hero
-        eyebrow="Match centre"
-        subtitle="Ranked by category, zone, date, and description similarity."
-        title="Useful leads."
+        eyebrow="Your reports"
+        subtitle="Suggestions are ranked by item, campus zone, date, and description."
+        title="Possible matches"
       />
+      {leads.length > 0 ? (
+        <Typography color="muted" type="body-sm">
+          {leads.length} {leads.length === 1 ? "report may match" : "reports may match"} yours
+        </Typography>
+      ) : null}
       {leads.length === 0 ? (
         <EmptyState
           message={
             loading
               ? "Looking for campus reports that match yours…"
-              : error || "New candidate reports will appear here after matching."
+              : error || "When a similar item is reported, you’ll find it here."
           }
-          title={loading ? "Checking matches" : "No strong matches yet"}
+          title={loading ? "Checking for matches" : error ? "Matches unavailable" : "No matches yet"}
         />
       ) : (
         <View className="gap-2">

@@ -6,7 +6,7 @@ import {
   Image,
   KeyboardAvoidingView,
   Platform,
-  useWindowDimensions,
+  ScrollView,
   View,
 } from "react-native";
 import { ApiError, login, register } from "@/api";
@@ -19,7 +19,6 @@ type Mode = "LOGIN" | "REGISTER";
 
 export default function LoginScreen() {
   const { user, setUser } = useAuth();
-  const { height } = useWindowDimensions();
   const [mode, setMode] = useState<Mode>("LOGIN");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -72,117 +71,115 @@ export default function LoginScreen() {
       behavior={Platform.OS === "ios" ? "padding" : undefined}
       className="flex-1 bg-background"
     >
-      <View
-        className="flex-1 justify-center px-6"
-        style={{
-          alignSelf: "center",
-          maxWidth: 520,
-          paddingVertical: height < 700 ? 16 : 24,
-          width: "100%",
-        }}
+      <ScrollView
+        className="flex-1"
+        contentContainerClassName="flex-grow justify-center px-6 py-6"
+        keyboardShouldPersistTaps="handled"
       >
-        <View className="mb-5 flex-row items-center gap-3">
-          <View className="size-16 items-center justify-center rounded-2xl border border-border bg-surface">
-            <Image
-              accessibilityLabel="University of Moratuwa emblem"
-              resizeMode="contain"
-              source={require("../../../assets/uom-logo.png")}
-              style={{ height: 52, width: 52 }}
+        <View className="w-full max-w-lg self-center gap-1">
+          <View className="mb-5 flex-row items-center gap-3">
+            <View className="size-16 items-center justify-center rounded-2xl border border-border bg-surface">
+              <Image
+                accessibilityLabel="University of Moratuwa emblem"
+                resizeMode="contain"
+                source={require("../../../assets/uom-logo.png")}
+                style={{ height: 52, width: 52 }}
+              />
+            </View>
+            <View className="flex-1">
+              <Typography type="body-xs" weight="bold">
+                UNIVERSITY OF MORATUWA
+              </Typography>
+              <Typography color="muted" type="body-xs">
+                Institute of Technology
+              </Typography>
+            </View>
+          </View>
+
+          <View className="gap-2">
+            <Typography className="text-accent" type="body-xs" weight="bold">
+              Lost &amp; found system
+            </Typography>
+            <Typography type="h1" weight="bold">
+              {mode === "LOGIN" ? "Welcome back" : "Create your account"}
+            </Typography>
+            <Typography color="muted" type="body">
+              {mode === "LOGIN"
+                ? "Sign in to report lost items and follow matches."
+                : "Use your university email to join Smart Campus."}
+            </Typography>
+          </View>
+
+          <View className="my-4 flex-row gap-2">
+            <Chip
+              label="Sign in"
+              onPress={() => {
+                setMode("LOGIN");
+                setError("");
+              }}
+              selected={mode === "LOGIN"}
+            />
+            <Chip
+              label="Create account"
+              onPress={() => {
+                setMode("REGISTER");
+                setError("");
+              }}
+              selected={mode === "REGISTER"}
             />
           </View>
-          <View className="flex-1">
-            <Typography type="body-xs" weight="bold">
-              UNIVERSITY OF MORATUWA
-            </Typography>
-            <Typography color="muted" type="body-xs">
-              Institute of Technology
-            </Typography>
-          </View>
-        </View>
 
-        <View className="gap-2">
-          <Typography className="text-accent" type="body-xs" weight="bold">
-            Lost & found system
-          </Typography>
-          <Typography type="h1" weight="bold">
-            {mode === "LOGIN" ? "Welcome back" : "Create your account"}
-          </Typography>
-          <Typography color="muted" type="body">
-            {mode === "LOGIN"
-              ? "Sign in to report lost items and follow matches."
-              : "Use your university email to join Smart Campus."}
-          </Typography>
-        </View>
+          <View className="gap-3">
+            {mode === "REGISTER" ? (
+              <TextField
+                autoCapitalize="words"
+                label="Display name"
+                onChangeText={setDisplayName}
+                placeholder="Your name"
+                value={displayName}
+              />
+            ) : null}
 
-        <View className="my-4 flex-row gap-2">
-          <Chip
-            label="Sign in"
-            onPress={() => {
-              setMode("LOGIN");
-              setError("");
-            }}
-            selected={mode === "LOGIN"}
-          />
-          <Chip
-            label="Create account"
-            onPress={() => {
-              setMode("REGISTER");
-              setError("");
-            }}
-            selected={mode === "REGISTER"}
-          />
-        </View>
-
-        <View className="gap-3">
-          {mode === "REGISTER" ? (
             <TextField
-              autoCapitalize="words"
-              label="Display name"
-              onChangeText={setDisplayName}
-              placeholder="Your name"
-              value={displayName}
+              autoCapitalize="none"
+              autoComplete="email"
+              keyboardType="email-address"
+              label="University email"
+              onChangeText={setEmail}
+              placeholder="studentID@itum.mrt.ac.lk"
+              value={email}
             />
-          ) : null}
+            <TextField
+              autoCapitalize="none"
+              label="Password"
+              onChangeText={setPassword}
+              onSubmitEditing={submit}
+              placeholder="At least 8 characters"
+              returnKeyType="done"
+              secureTextEntry
+              value={password}
+            />
 
-          <TextField
-            autoCapitalize="none"
-            autoComplete="email"
-            keyboardType="email-address"
-            label="University email"
-            onChangeText={setEmail}
-            placeholder="studentID@itum.mrt.ac.lk"
-            value={email}
-          />
-          <TextField
-            autoCapitalize="none"
-            label="Password"
-            onChangeText={setPassword}
-            onSubmitEditing={submit}
-            placeholder="At least 8 characters"
-            returnKeyType="done"
-            secureTextEntry
-            value={password}
-          />
+            {error ? (
+              <Alert status="danger">
+                <Alert.Indicator />
+                <Alert.Content>
+                  <Alert.Title>{error}</Alert.Title>
+                </Alert.Content>
+              </Alert>
+            ) : null}
 
-          {error ? (
-            <Alert status="danger">
-              <Alert.Indicator />
-              <Alert.Content>
-                <Alert.Title>{error}</Alert.Title>
-              </Alert.Content>
-            </Alert>
-          ) : null}
-
-          <Button
-            disabled={saving}
-            label={saving ? "Connecting…" : mode === "LOGIN" ? "Sign in" : "Create account"}
-            onPress={submit}
-          />
+            <Button
+              disabled={saving}
+              label={saving ? "Connecting…" : mode === "LOGIN" ? "Sign in" : "Create account"}
+              onPress={submit}
+            />
+          </View>
+          <Typography align="center" className="mt-3" color="muted" type="body-xs">
+            Lost &amp; found support for ITUM students and staff
+          </Typography>
         </View>
-        <Typography align="center" className="mt-3" color="muted" type="body-xs">
-          Lost &amp; found support for ITUM students and staff
-        </Typography>
-      </View>
+      </ScrollView>
     </KeyboardAvoidingView>
   );
 }

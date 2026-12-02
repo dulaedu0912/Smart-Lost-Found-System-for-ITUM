@@ -19,37 +19,47 @@ export default function ProfileScreen() {
 
   return (
     <Page>
-      <Hero eyebrow="Your campus account" title={user?.displayName ?? "Campus user"} />
-      <View className="items-center gap-2">
+      <Hero
+        eyebrow="Campus account"
+        subtitle="Track your reports and any suggested matches."
+        title="Your profile"
+      />
+      <Card className="flex-row items-center gap-4 rounded-3xl p-4">
         <Avatar color="accent" size="lg" variant="soft">
           <Avatar.Fallback>{initials(user?.displayName ?? "Campus user")}</Avatar.Fallback>
         </Avatar>
-        <Typography color="muted" selectable type="body-sm">
-          {user?.email}
-        </Typography>
-      </View>
+        <View className="min-w-0 flex-1 gap-1">
+          <Typography numberOfLines={1} type="h5" weight="semibold">
+            {user?.displayName ?? "Campus user"}
+          </Typography>
+          <Typography color="muted" selectable type="body-sm">
+            {user?.email}
+          </Typography>
+        </View>
+      </Card>
 
-      <View className="flex-row gap-2">
-        <Card className="flex-1 items-center gap-1 py-4">
+      <Card className="flex-row items-center rounded-3xl px-5 py-4">
+        <View className="flex-1 items-center gap-1">
           <Typography type="h3" weight="bold">
             {active.length}
           </Typography>
-          <Typography color="muted" type="body-xs" weight="medium">
+          <Typography color="muted" type="body-sm" weight="medium">
             Active reports
           </Typography>
-        </Card>
-        <Card className="flex-1 items-center gap-1 py-4">
+        </View>
+        <View className="h-10 w-px bg-separator" />
+        <View className="flex-1 items-center gap-1">
           <Typography type="h3" weight="bold">
             {matches.length}
           </Typography>
-          <Typography color="muted" type="body-xs" weight="medium">
+          <Typography color="muted" type="body-sm" weight="medium">
             Matches
           </Typography>
-        </Card>
-      </View>
+        </View>
+      </Card>
 
       <Typography className="pt-1" type="h5">
-        My reports
+        Your reports
       </Typography>
       {mine.length === 0 ? (
         <Card>
@@ -82,7 +92,7 @@ export default function ProfileScreen() {
         </ListGroup>
       )}
 
-      <Button label="Sign out" onPress={() => void signOutUser()} variant="danger" />
+      <Button label="Sign out" onPress={() => void signOutUser()} variant="secondary" />
     </Page>
   );
 }
