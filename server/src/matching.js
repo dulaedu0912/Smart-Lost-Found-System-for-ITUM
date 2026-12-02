@@ -29,7 +29,6 @@ function jaroWinkler(left, right) {
       break;
     }
   }
-
   if (!matches) return 0;
   let transpositions = 0;
   let candidateIndex = 0;
@@ -88,14 +87,4 @@ export function findMatches(listing, listings, threshold = 0.6) {
     }))
     .filter((match) => match.score >= threshold)
     .sort((left, right) => right.score - left.score);
-}
-
-export function findClaimableMatch(listingId, claimantId, matchRows) {
-  for (const row of matchRows) {
-    const counterpart = row.lostListingId === listingId
-      ? row.listings_matches_foundListingIdTolistings
-      : row.listings_matches_lostListingIdTolistings;
-    if (counterpart?.userId === claimantId) return { match: row, counterpart };
-  }
-  return null;
 }

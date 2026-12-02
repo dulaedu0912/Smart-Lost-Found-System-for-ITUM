@@ -3,7 +3,8 @@ import { randomBytes, randomUUID } from "node:crypto";
 import { PrismaClient } from "@prisma/client";
 import { createAccessToken, hashPassword, readAccessToken, verifyPassword } from "./auth.js";
 import { softDeleteListing } from "./listings.js";
-import { findClaimableMatch, findMatches } from "./matching.js";
+import { findMatches } from "./matching.js";
+import { finalizeDirectClaim } from "./claims.js";
 
 const prisma = new PrismaClient();
 const port = Number(process.env.PORT ?? 43127);
@@ -248,15 +249,30 @@ const server = createServer(async (request, response) => {
         return;
       }
       const notifications = await prisma.notifications.findMany({ where: { userId: user.id }, orderBy: { createdAt: "desc" } });
+      const matchIds = notifications
+        .filter((notification) => notification.type === "MATCH_FOUND")
+        .map((notification) => notification.data?.matchId)
+        .filter((matchId) => typeof matchId === "string");
+      const pendingMatches = matchIds.length
+        ? await prisma.matches.findMany({
+          where: { id: { in: matchIds }, status: "PENDING" },
+          select: { id: true },
+        })
+        : [];
+      const pendingMatchIds = new Set(pendingMatches.map((match) => match.id));
       sendJson(response, 200, {
-        data: notifications.map((notification) => ({
-          id: notification.id,
-          listingId: notification.data?.listingId ?? notification.data?.lostListingId,
-          candidateId: notification.data?.candidateId ?? notification.data?.foundListingId,
-          score: notification.data?.score ?? 0,
-          read: notification.read,
-          summary: notification.message,
-        })),
+        data: notifications
+          .filter((notification) =>
+            notification.type !== "MATCH_FOUND" || pendingMatchIds.has(notification.data?.matchId),
+          )
+          .map((notification) => ({
+            id: notification.id,
+            listingId: notification.data?.listingId ?? notification.data?.lostListingId,
+            candidateId: notification.data?.candidateId ?? notification.data?.foundListingId,
+            score: notification.data?.score ?? 0,
+            read: notification.read,
+            summary: notification.message,
+          })),
       }, origin);
       return;
     }
@@ -356,22 +372,6 @@ const server = createServer(async (request, response) => {
         sendJson(response, 429, errorPayload("CLAIM_ATTEMPTS_EXCEEDED", "Claim verification is locked after three failed attempts"), origin);
         return;
       }
-      const matchRows = await prisma.matches.findMany({
-        where: { OR: [{ lostListingId: listing.id }, { foundListingId: listing.id }] },
-        include: {
-          listings_matches_lostListingIdTolistings: true,
-          listings_matches_foundListingIdTolistings: true,
-        },
-      });
-      const claimable = findClaimableMatch(listing.id, user.id, matchRows);
-      if (!claimable) {
-        sendJson(response, 409, errorPayload("NO_MATCH", "File a report for this item before claiming it"), origin);
-        return;
-      }
-      if (await prisma.claims.findUnique({ where: { matchId: claimable.match.id } })) {
-        sendJson(response, 409, errorPayload("ALREADY_CLAIMED", "This item has already been claimed"), origin);
-        return;
-      }
       const input = await readJson(request);
       const correct = listing.secretDetail && await verifyPassword(String(input.privateDetail ?? ""), listing.secretDetail);
       if (!correct) {
@@ -379,24 +379,13 @@ const server = createServer(async (request, response) => {
         sendJson(response, 422, errorPayload("CLAIM_VERIFICATION_FAILED", "The identifying detail did not match", { attemptsRemaining: Math.max(0, 2 - attempts) }), origin);
         return;
       }
-      await prisma.$transaction([
-        prisma.claims.create({
-          data: { id: randomUUID(), matchId: claimable.match.id, claimantId: user.id, listingId: listing.id, status: "VERIFIED", resolvedAt: new Date() },
-        }),
-        prisma.matches.update({ where: { id: claimable.match.id }, data: { status: "ACCEPTED", updatedAt: new Date() } }),
-        prisma.listings.update({ where: { id: listing.id }, data: { status: "CLAIMED", updatedAt: new Date() } }),
-        prisma.listings.update({ where: { id: claimable.counterpart.id }, data: { status: "CLAIMED", updatedAt: new Date() } }),
-        ...[listing.userId, user.id].map((userId) => prisma.notifications.create({
-          data: {
-            id: randomUUID(),
-            userId,
-            type: "CLAIM_VERIFIED",
-            title: "Item claim verified",
-            message: `A claim for "${listing.title}" was verified`,
-            data: { matchId: claimable.match.id, listingId: listing.id, counterpartId: claimable.counterpart.id },
-          },
-        })),
-      ]);
+      const claimed = await prisma.$transaction((transaction) =>
+        finalizeDirectClaim(transaction, listing, user.id),
+      );
+      if (!claimed) {
+        sendJson(response, 409, errorPayload("ALREADY_CLAIMED", "This item is no longer open for claims"), origin);
+        return;
+      }
       claimAttempts.delete(key);
       sendJson(response, 200, { data: { listingId: listing.id, status: "VERIFIED" } }, origin);
       return;

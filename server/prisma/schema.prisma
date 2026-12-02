@@ -18,7 +18,7 @@ model categories {
 
 model claims {
   id             String      @id
-  matchId        String      @unique
+  matchId        String?     @unique
   claimantId     String
   listingId      String
   status         ClaimStatus @default(PENDING)
@@ -27,7 +27,7 @@ model claims {
   resolvedAt     DateTime?
   users          users       @relation(fields: [claimantId], references: [id])
   listings       listings    @relation(fields: [listingId], references: [id])
-  matches        matches     @relation(fields: [matchId], references: [id])
+  matches        matches?    @relation(fields: [matchId], references: [id])
 }
 
 model listings {

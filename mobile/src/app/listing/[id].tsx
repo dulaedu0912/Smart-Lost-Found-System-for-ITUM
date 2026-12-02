@@ -141,7 +141,7 @@ export default function ListingScreen() {
           <View className="gap-4">
             <Typography type="h5">Claim this item</Typography>
             <TextField
-              hint="Answer the detail recorded by the person who reported it. You get three attempts."
+              hint="Enter the private detail from the report. You do not need to file a matching report."
               label="Private identifying detail"
               onChangeText={setPrivateDetail}
               placeholder="Only the genuine owner should know this"
