@@ -134,6 +134,7 @@ enum ListingStatus {
   MATCHED
   CLAIMED
   EXPIRED
+  DELETED
 }
 
 enum ClaimStatus {

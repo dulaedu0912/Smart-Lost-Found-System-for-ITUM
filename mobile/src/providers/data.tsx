@@ -18,6 +18,7 @@ type DataContextValue = {
   error: string;
   refresh: () => Promise<void>;
   addListing: (listing: Listing, matches: Match[]) => void;
+  removeListing: (listingId: string) => void;
 };
 
 const DataContext = createContext<DataContextValue | null>(null);
@@ -64,9 +65,16 @@ export function DataProvider({ children }: { children: ReactNode }) {
     setMatches((current) => [...newMatches, ...current]);
   }, []);
 
+  const removeListing = useCallback((listingId: string) => {
+    setListings((current) => current.filter((listing) => listing.id !== listingId));
+    setMatches((current) =>
+      current.filter((match) => match.listingId !== listingId && match.candidateId !== listingId),
+    );
+  }, []);
+
   const value = useMemo(
-    () => ({ listings, matches, loading, error, refresh, addListing }),
-    [listings, matches, loading, error, refresh, addListing],
+    () => ({ listings, matches, loading, error, refresh, addListing, removeListing }),
+    [listings, matches, loading, error, refresh, addListing, removeListing],
   );
 
   return <DataContext.Provider value={value}>{children}</DataContext.Provider>;

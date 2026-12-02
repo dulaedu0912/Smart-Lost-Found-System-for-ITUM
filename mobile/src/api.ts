@@ -135,6 +135,13 @@ export async function createListing(input: {
   return { listing: result.data, matches: result.matches };
 }
 
+export async function deleteListing(listingId: string): Promise<void> {
+  await request<{ data: { id: string; status: "DELETED" } }>(
+    `/api/listings/${encodeURIComponent(listingId)}`,
+    { method: "DELETE" },
+  );
+}
+
 export async function claimListing(listingId: string, privateDetail: string): Promise<void> {
   await request(`/api/listings/${encodeURIComponent(listingId)}/claims`, {
     method: "POST",

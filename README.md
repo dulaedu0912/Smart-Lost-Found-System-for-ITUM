@@ -80,6 +80,8 @@ npm run db:seed
 npm run dev
 ```
 
+For an existing database, apply the report-deletion status update with `npx prisma migrate dev --name add_deleted_listing_status`.
+
 This creates the schema and seeds the campus categories and zones. The API listens on `http://localhost:43127` (port 4000 is commonly reserved on Windows). Use `npm start` instead of `npm run dev` to run without file watching.
 
 ### 3. Mobile app
@@ -145,6 +147,7 @@ All responses wrap payloads in `{ "data": ... }`. Errors use:
 | `POST` | `/api/auth/login` | — | Sign in and receive an access token |
 | `GET` | `/api/listings?kind=LOST\|FOUND` | — | List reports, newest first |
 | `POST` | `/api/listings` | Bearer | Create a report and return its matches |
+| `DELETE` | `/api/listings/:id` | Bearer | Remove the current user's report from campus listings |
 | `GET` | `/api/listings/:id/matches` | — | Ranked matches for a report |
 | `GET` | `/api/notifications` | Bearer | Match and claim notifications for the current user |
 | `POST` | `/api/listings/:id/claims` | Bearer | Claim an item with the private detail |

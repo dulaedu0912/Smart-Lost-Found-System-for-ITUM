@@ -2,6 +2,7 @@ import { createServer } from "node:http";
 import { randomBytes, randomUUID } from "node:crypto";
 import { PrismaClient } from "@prisma/client";
 import { createAccessToken, hashPassword, readAccessToken, verifyPassword } from "./auth.js";
+import { softDeleteListing } from "./listings.js";
 import { findClaimableMatch, findMatches } from "./matching.js";
 
 const prisma = new PrismaClient();
@@ -23,7 +24,7 @@ function sendJson(response, status, payload, origin) {
     "Content-Type": "application/json; charset=utf-8",
     "Access-Control-Allow-Origin": origin,
     "Access-Control-Allow-Headers": "Content-Type, Authorization",
-    "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+    "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
     "X-Content-Type-Options": "nosniff",
   });
   response.end(JSON.stringify(payload));
@@ -232,7 +233,7 @@ const server = createServer(async (request, response) => {
         return;
       }
       const rows = await prisma.listings.findMany({
-        where: { ...(kind ? { type: kind } : {}) },
+        where: { status: { not: "DELETED" }, ...(kind ? { type: kind } : {}) },
         include: listingInclude,
         orderBy: { createdAt: "desc" },
       });
@@ -299,10 +300,25 @@ const server = createServer(async (request, response) => {
       sendJson(response, 201, { data: publicListing(listing), matches }, origin);
       return;
     }
+    const deleteRoute = url.pathname.match(/^\/api\/listings\/([^/]+)$/);
+    if (request.method === "DELETE" && deleteRoute) {
+      const user = await getAuthenticatedUser(request);
+      if (!user) {
+        sendJson(response, 401, errorPayload("UNAUTHENTICATED", "A valid access token is required"), origin);
+        return;
+      }
+      const deleted = await softDeleteListing(prisma, deleteRoute[1], user.id);
+      if (!deleted) {
+        sendJson(response, 404, errorPayload("NOT_FOUND", "Listing not found"), origin);
+        return;
+      }
+      sendJson(response, 200, { data: { id: deleteRoute[1], status: "DELETED" } }, origin);
+      return;
+    }
     const matchRoute = url.pathname.match(/^\/api\/listings\/([^/]+)\/matches$/);
     if (request.method === "GET" && matchRoute) {
       const listing = await prisma.listings.findUnique({ where: { id: matchRoute[1] }, include: listingInclude });
-      if (!listing) {
+      if (!listing || listing.status === "DELETED") {
         sendJson(response, 404, errorPayload("NOT_FOUND", "Listing not found"), origin);
         return;
       }
@@ -322,7 +338,7 @@ const server = createServer(async (request, response) => {
         return;
       }
       const listing = await prisma.listings.findUnique({ where: { id: claimRoute[1] }, include: listingInclude });
-      if (!listing) {
+      if (!listing || listing.status === "DELETED") {
         sendJson(response, 404, errorPayload("NOT_FOUND", "Listing not found"), origin);
         return;
       }

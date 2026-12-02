@@ -1,9 +1,9 @@
 import * as Haptics from "expo-haptics";
-import { Stack, useLocalSearchParams } from "expo-router";
+import { router, Stack, useLocalSearchParams } from "expo-router";
 import { Alert, Card, Typography } from "heroui-native";
 import { useState } from "react";
 import { View } from "react-native";
-import { claimListing } from "@/api";
+import { claimListing, deleteListing as deleteListingApi } from "@/api";
 import { Button } from "@/components/button";
 import { EmptyState } from "@/components/empty-state";
 import { ItemArtwork } from "@/components/item-artwork";
@@ -17,11 +17,14 @@ import { useData } from "@/providers/data";
 export default function ListingScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { user } = useAuth();
-  const { listings, refresh } = useData();
+  const { listings, refresh, removeListing } = useData();
   const listing = listings.find((item) => item.id === id);
   const [privateDetail, setPrivateDetail] = useState("");
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState("");
 
   if (!listing) {
     return (
@@ -55,6 +58,24 @@ export default function ListingScreen() {
       setError(claimError instanceof Error ? claimError.message : "Could not claim this item.");
     } finally {
       setSaving(false);
+    }
+  };
+
+  const removeReport = async () => {
+    setDeleteError("");
+    setDeleting(true);
+    try {
+      await deleteListingApi(listing.id);
+      removeListing(listing.id);
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      if (router.canGoBack()) router.back();
+      else router.replace("/(tabs)/profile");
+    } catch (requestError) {
+      setDeleteError(
+        requestError instanceof Error ? requestError.message : "Could not delete this report.",
+      );
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -142,6 +163,58 @@ export default function ListingScreen() {
             />
           </View>
         )}
+
+        {isOwn ? (
+          <View className="gap-3">
+            {deleteError ? (
+              <Alert status="danger">
+                <Alert.Indicator />
+                <Alert.Content>
+                  <Alert.Title>{deleteError}</Alert.Title>
+                </Alert.Content>
+              </Alert>
+            ) : null}
+            {confirmingDelete ? (
+              <>
+                <Alert status="warning">
+                  <Alert.Indicator />
+                  <Alert.Content>
+                    <Alert.Title>
+                      Delete this report? It will be removed from campus listings and cannot be undone.
+                    </Alert.Title>
+                  </Alert.Content>
+                </Alert>
+                <View className="flex-row gap-3">
+                  <View className="flex-1">
+                    <Button
+                      disabled={deleting}
+                      label="Cancel"
+                      onPress={() => setConfirmingDelete(false)}
+                      variant="secondary"
+                    />
+                  </View>
+                  <View className="flex-1">
+                    <Button
+                      disabled={deleting}
+                      label={deleting ? "Deleting…" : "Delete report"}
+                      onPress={() => void removeReport()}
+                      variant="danger"
+                    />
+                  </View>
+                </View>
+              </>
+            ) : (
+              <Button
+                label="Delete this report"
+                onPress={() => {
+                  setDeleteError("");
+                  setConfirmingDelete(true);
+                }}
+                variant="danger"
+              />
+            )}
+          </View>
+        ) : null}
       </Page>
     </>
   );

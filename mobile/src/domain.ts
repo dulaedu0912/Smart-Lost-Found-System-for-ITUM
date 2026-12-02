@@ -1,5 +1,5 @@
 export type ListingKind = "LOST" | "FOUND";
-export type ListingStatus = "ACTIVE" | "MATCHED" | "CLAIMED" | "EXPIRED";
+export type ListingStatus = "ACTIVE" | "MATCHED" | "CLAIMED" | "EXPIRED" | "DELETED";
 
 export type Listing = {
   id: string;
